@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Viabilidade">
+<meta name="theme-color" content="#1C1917">
+<title>Viabilidade Imobiliária</title>
+<link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Crect fill='%231C1917' width='180' height='180' rx='40'/%3E%3Ctext x='90' y='115' text-anchor='middle' font-size='90' fill='%23FAFAF9' font-family='sans-serif'%3EV%3C/text%3E%3C/svg%3E">
+<style>
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{font-family:-apple-system,'SF Pro Text','Helvetica Neue',sans-serif;background:#FAFAF9;color:#1C1917;overflow-x:hidden;-webkit-font-smoothing:antialiased}
+input{font-family:inherit}
+button{font-family:inherit}
+:root{--safe-b:env(safe-area-inset-bottom,0px)}
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.23.9/babel.min.js"></script>
+<script type="text/babel">
+const{useState,useMemo,useEffect}=React;
+
+// ── Icons (inline SVG to avoid external deps) ──
+const I=({d,size=16,color="#57534E",sw=1.8,...p})=><svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={sw} strokeLinecap="round" strokeLinejoin="round" {...p}><path d={d}/></svg>;
+const Icons={
+  home:p=><I d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z M9 22V12h6v10" {...p}/>,
+  dollar:p=><I d="M12 2v20 M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6" {...p}/>,
+  users:p=><I d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2 M9 3a4 4 0 1 1 0 8 4 4 0 0 1 0-8z M22 21v-2a4 4 0 0 0-3-3.87 M16 3.13a4 4 0 0 1 0 7.75" {...p}/>,
+  chart:p=><I d="M3 3v18h18 M18 17V9 M13 17V5 M8 17v-3" {...p}/>,
+  clipboard:p=><I d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2 M9 5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v0a2 2 0 0 1-2 2h-2a2 2 0 0 1-2-2z M9 14h.01 M13 14h2 M9 18h.01 M13 18h2" {...p}/>,
+  shield:p=><I d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z M9 12l2 2 4-4" {...p}/>,
+  chevDown:p=><I d="M6 9l6 6 6-6" {...p}/>,
+  building:p=><I d="M6 22V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v18z M6 12H4a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h2 M18 9h2a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-2 M10 6h4 M10 10h4 M10 14h4 M10 18h4" {...p}/>,
+  gavel:p=><I d="M14.5 2l5 5-7 7-5-5z M3 21l3.5-3.5 M8.5 15.5l-5 5 M14 10l7 7 M3 11l2 2 M7 7l2 2" {...p}/>,
+  landmark:p=><I d="M3 22h18 M6 18v-4 M10 18v-4 M14 18v-4 M18 18v-4 M12 2l9 7H3z" {...p}/>,
+  calendar:p=><I d="M21 7.5V6a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V7.5z M16 2v4 M8 2v4 M3 10h18 M18 14h.01 M14 14h.01" {...p}/>,
+  wrench:p=><I d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z" {...p}/>,
+  credit:p=><I d="M1 10h22 M21 4H3a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h18a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2z" {...p}/>,
+  clock:p=><I d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20z M12 6v6l4 2" {...p}/>,
+  trendUp:p=><I d="M23 6l-9.5 9.5-5-5L1 18 M17 6h6v6" {...p}/>,
+  trendDown:p=><I d="M23 18l-9.5-9.5-5 5L1 6 M17 18h6v-6" {...p}/>,
+  alert:p=><I d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z M12 9v4 M12 17h.01" {...p}/>,
+  plus:p=><I d="M12 5v14 M5 12h14" {...p}/>,
+  x:p=><I d="M18 6L6 18 M6 6l12 12" {...p}/>,
+  arrowDown:p=><I d="M7 7l10 10 M17 7v10H7" {...p}/>,
+  target:p=><I d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20z M12 6a6 6 0 1 0 0 12 6 6 0 0 0 0-12z M12 10a2 2 0 1 0 0 4 2 2 0 0 0 0-4z" {...p}/>,
+  pie:p=><I d="M21.21 15.89A10 10 0 1 1 8 2.83 M22 12A10 10 0 0 0 12 2v10z" {...p}/>,
+  timer:p=><I d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20z M12 6v6l4 2 M10 2h4" {...p}/>,
+  sheet:p=><I d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z M14 2v6h6 M8 13h8 M8 17h8 M8 9h2" {...p}/>,
+  check:p=><I d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20z M9 12l2 2 4-4" {...p}/>,
+  xCircle:p=><I d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20z M15 9l-6 6 M9 9l6 6" {...p}/>,
+  settings:p=><I d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8z" {...p}/>,
+  copy:p=><I d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2 M9 2h6a1 1 0 0 1 1 1v2a1 1 0 0 1-1 1H9a1 1 0 0 1-1-1V3a1 1 0 0 1 1-1z M12 11v6 M9 14h6" {...p}/>,
+};
+
+// ── Engine (same as before) ──
+const calcRate=a=>Math.pow(1+a,1/12)-1;
+const calcPMT=(r,n,pv)=>r===0?pv/n:(pv*r*Math.pow(1+r,n))/(Math.pow(1+r,n)-1);
+
+function compute(d){
+const r={};
+r.desconto=d.mercado>0?1-d.compra/d.mercado:0;
+r.valorM2=d.area>0?d.compra/d.area:0;
+r.comissaoLeilao=d.compra*d.pctLeiloeiro;
+r.subtotalArrem=r.comissaoLeilao+d.taxaEdital+d.assessoria;
+const isF=d.modalidade===2;
+r.financiado=isF?d.compra-d.entrada:0;
+r.taxaMensal=isF?calcRate(d.taxaAnual):0;
+r.lance=isF?d.entrada:d.compra;
+r.custoAquisicao=d.itbi+d.registro+d.escritura+d.debitoCond+d.debitoIPTU+d.outrosDebitos;
+r.custoRegular=d.reforma+d.pintura+d.documentacao+d.desocupacao+d.outrosRegular;
+r.custoFinanc=isF?d.seguro+d.taxasBanc+d.avaliacao:0;
+r.custoMensal=d.condominioMes+d.iptuMes+d.energiaMes+d.manutencaoMes;
+r.custoMensalTotal=r.custoMensal*d.prazoVenda;
+if(isF&&r.financiado>0){r.parcela1=d.sistema===1?r.financiado/d.prazoFinanc+r.financiado*r.taxaMensal:calcPMT(r.taxaMensal,d.prazoFinanc,r.financiado);}else r.parcela1=0;
+r.fluxo=[];r.parcelasAcum=0;
+if(isF&&r.financiado>0){let sd=r.financiado;for(let m=1;m<=Math.max(d.prazoVenda,24);m++){const amort=d.sistema===1?r.financiado/d.prazoFinanc:r.parcela1-sd*r.taxaMensal;const juros=sd*r.taxaMensal;const parcela=d.sistema===1?amort+juros:r.parcela1;r.fluxo.push({mes:m,saldoDevedor:sd,parcela,juros,amortizacao:amort,custosFixos:r.custoMensal,desembolso:parcela+r.custoMensal});if(m<=d.prazoVenda)r.parcelasAcum+=parcela;sd-=amort;}}
+else{for(let m=1;m<=24;m++)r.fluxo.push({mes:m,saldoDevedor:0,parcela:0,juros:0,amortizacao:0,custosFixos:r.custoMensal,desembolso:r.custoMensal});}
+r.capitalNecessario=r.lance+r.subtotalArrem+r.custoAquisicao+r.custoRegular+r.custoFinanc+r.custoMensalTotal+r.parcelasAcum;
+r.reservaMargem=r.capitalNecessario+r.custoMensal*d.margemMeses+(isF?d.margemMeses*r.parcela1:0);
+r.comissaoVenda=d.valorVenda*d.pctComissao;
+if(isF&&r.financiado>0&&d.prazoVenda>0&&d.prazoVenda<=r.fluxo.length){const fl=r.fluxo[d.prazoVenda-1];r.saldoDevedor=fl.saldoDevedor-fl.amortizacao;}else r.saldoDevedor=0;
+const baseDedut=d.compra+r.custoAquisicao+r.custoRegular+r.subtotalArrem;
+r.ganhoCapital=Math.max(0,d.valorVenda-baseDedut);r.imposto=r.ganhoCapital*d.pctImposto;
+r.liquidoVenda=d.valorVenda-r.comissaoVenda-r.saldoDevedor-r.imposto;
+r.lucro=r.liquidoVenda-r.capitalNecessario;r.lucroBruto=d.valorVenda-d.compra;
+r.roi=r.capitalNecessario>0?r.lucro/r.capitalNecessario:0;
+r.rentMensal=d.prazoVenda>0?r.roi/d.prazoVenda:0;
+r.breakEven=(1-d.pctComissao-d.pctImposto)>0?(r.capitalNecessario+r.saldoDevedor-d.pctImposto*baseDedut)/(1-d.pctComissao-d.pctImposto):0;
+r.margemSeguranca=r.breakEven>0?(d.valorVenda-r.breakEven)/r.breakEven:0;
+r.waterfallTotal=r.comissaoVenda+r.saldoDevedor+r.imposto+r.capitalNecessario+r.lucro;
+r.sensibilidade=[];
+for(let m=1;m<=24;m++){const cf=r.custoMensal*m;let pa=0,sd=0;if(isF&&r.financiado>0&&m<=r.fluxo.length){for(let k=0;k<m;k++)pa+=r.fluxo[k].parcela;sd=r.fluxo[m-1].saldoDevedor-r.fluxo[m-1].amortizacao;}
+const cap=r.lance+r.subtotalArrem+r.custoAquisicao+r.custoRegular+r.custoFinanc+cf+pa;const rec=d.valorVenda-d.valorVenda*d.pctComissao-sd-Math.max(0,d.valorVenda-baseDedut)*d.pctImposto;const luc=rec-cap;const roi=cap>0?luc/cap:0;r.sensibilidade.push({mes:m,capital:cap,lucro:luc,roi,rent:m>0?roi/m:0});}
+const totalCaptado=d.cotistas.reduce((s,x)=>s+(x.aporte||0),0);
+r.cotistas=d.cotistas.map(c=>{const has=!!(c.nome||c.aporte>0);const pI=totalCaptado>0&&c.aporte>0?c.aporte/totalCaptado:0;const mc=pI*(r.custoMensal+(isF?r.parcela1:0));const ta=(c.aporte||0)+mc*d.prazoVenda;const lp=pI*r.lucro;return{...c,has,pctI:pI,mensalCalc:mc,totalAportado:ta,reserva:ta+mc*d.margemMeses,lucroProp:lp,recebe:ta+lp,roiInd:ta>0?lp/ta:0,alertaCapac:c.capacidade>0?(mc>c.capacidade?"acima":"ok"):"informar"};});
+if(d.modoRateio===2){const tA=r.cotistas.reduce((s,c)=>s+c.totalAportado,0);r.cotistas=r.cotistas.map(c=>{const p2=tA>0&&c.totalAportado>0?c.totalAportado/tA:0;const lp=p2*r.lucro;return{...c,pctI:p2,lucroProp:lp,recebe:c.totalAportado+lp,roiInd:c.totalAportado>0?lp/c.totalAportado:0};});}
+r.cotistasAtivos=r.cotistas.filter(c=>c.has);
+r.sensCotistas=r.cotistasAtivos.map(c=>{const b=d.prazoVenda>0&&d.prazoVenda<=24?r.sensibilidade[d.prazoVenda-1]?.lucro||0:0;const p3=d.prazoVenda+3<=24?r.sensibilidade[d.prazoVenda+2]?.lucro||0:0;const p6m=Math.min(d.prazoVenda+6,24);const l6=p6m>0&&p6m<=24?r.sensibilidade[p6m-1]?.lucro||0:0;return{nome:c.nome,prev:c.pctI*b,mais3:c.pctI*p3,mais6:c.pctI*l6};});
+r.cenarios=d.cenarios.map(c=>{const vv=d.valorVenda*(1+c.ajustePreco),pp=Math.max(1,d.prazoVenda+c.ajustePrazo);const cm=r.custoMensal*pp;let paC=0;if(isF&&r.financiado>0){for(let k=0;k<Math.min(pp,r.fluxo.length);k++)paC+=r.fluxo[k].parcela;}const cap=r.lance+r.subtotalArrem+r.custoAquisicao+r.custoRegular+r.custoFinanc+cm+paC;const g=Math.max(0,vv-baseDedut);let sdC=0;if(isF&&r.financiado>0&&pp<=r.fluxo.length)sdC=r.fluxo[pp-1].saldoDevedor-r.fluxo[pp-1].amortizacao;const luc=vv-vv*d.pctComissao-sdC-g*d.pctImposto-cap;const roi=cap>0?luc/cap:0;return{...c,venda:vv,prazo:pp,lucro:luc,roi,rent:pp>0?roi/pp:0};});
+return r;}
+
+const fo=v=>v==null?"—":`R$ ${v.toLocaleString("pt-BR",{minimumFractionDigits:0,maximumFractionDigits:0})}`;
+const fp=v=>v==null?"—":`${(v*100).toFixed(1)}%`;
+const fp2=v=>v==null?"—":`${(v*100).toFixed(2)}%`;
+
+const T={bg:"#FAFAF9",card:"#FFFFFF",border:"#E7E5E4",borderLight:"#F5F5F4",text:"#1C1917",textMid:"#57534E",textLight:"#A8A29E",textFaint:"#D6D3D1",accent:"#292524",pos:"#166534",posLight:"#DCFCE7",posBg:"#F0FDF4",neg:"#991B1B",negLight:"#FEE2E2",negBg:"#FEF2F2",warn:"#92400E",warnBg:"#FFFBEB",headerBg:"#1C1917",headerText:"#FAFAF9"};
+
+function Field({label,value,onChange,type="number",suffix,prefix,hint,disabled}){
+const[focused,setFocused]=useState(false);const[raw,setRaw]=useState("");
+const isNum=type==="number";
+const display=useMemo(()=>{if(isNum){if(focused)return raw;if(value==null||value==="")return"";if(prefix==="R$"&&Number.isFinite(value))return value.toLocaleString("pt-BR",{minimumFractionDigits:0,maximumFractionDigits:2});return String(value);}return value||"";},[focused,raw,value,isNum,prefix]);
+return(<div style={{marginBottom:10}}><label style={{display:"block",fontSize:11,color:T.textLight,marginBottom:3,fontWeight:500,letterSpacing:0.3}}>{label}</label>
+<div style={{display:"flex",alignItems:"center",background:disabled?T.borderLight:T.card,borderRadius:8,border:`1px solid ${focused?T.accent:T.border}`,overflow:"hidden",transition:"border-color 0.15s"}}>
+{prefix&&<span style={{padding:"0 6px 0 10px",color:T.textLight,fontSize:13,fontWeight:500}}>{prefix}</span>}
+<input inputMode={isNum?"decimal":"text"} value={display} onChange={e=>{if(isNum)setRaw(e.target.value);else onChange(e.target.value);}} onFocus={()=>{setFocused(true);if(isNum)setRaw(value===0?"":String(value));}} onBlur={()=>{setFocused(false);if(isNum){const v=parseFloat(raw.replace(/[^\d.,-]/g,"").replace(",","."));onChange(isNaN(v)?0:v);}}} disabled={disabled} style={{flex:1,padding:"9px 10px",border:"none",background:"transparent",fontSize:14,fontWeight:600,color:T.text,outline:"none",width:"100%",fontFamily:"inherit"}}/>
+{suffix&&<span style={{padding:"0 10px 0 2px",color:T.textLight,fontSize:11,whiteSpace:"nowrap"}}>{suffix}</span>}
+</div>{hint&&<div style={{fontSize:10,color:T.textFaint,marginTop:2}}>{hint}</div>}</div>);}
+
+function Sec({title,Icon,children,collapsed,onToggle}){
+return(<div style={{background:T.card,borderRadius:12,marginBottom:10,border:`1px solid ${T.border}`,overflow:"hidden"}}>
+<div onClick={onToggle} style={{display:"flex",alignItems:"center",padding:"12px 14px",cursor:"pointer",userSelect:"none",gap:10}}>
+<Icon size={16} color={T.textMid} sw={1.8}/><span style={{flex:1,color:T.text,fontWeight:600,fontSize:13,letterSpacing:-0.2}}>{title}</span>
+<Icons.chevDown size={16} color={T.textLight} style={{transform:collapsed?"rotate(-90deg)":"rotate(0)",transition:"transform 0.2s"}}/></div>
+{!collapsed&&<div style={{padding:"2px 14px 14px",borderTop:`1px solid ${T.borderLight}`}}>{children}</div>}</div>);}
+
+function St({label,value,color}){return(<div style={{textAlign:"center",padding:"6px 2px"}}><div style={{fontSize:10,color:T.textLight,fontWeight:500}}>{label}</div><div style={{fontSize:15,fontWeight:700,color:color||T.text,marginTop:1}}>{value}</div></div>);}
+function Tag({positive,negative,warn,children}){const bg=positive?T.posLight:negative?T.negLight:warn?T.warnBg:T.borderLight;const c=positive?T.pos:negative?T.neg:warn?T.warn:T.textMid;return<span style={{background:bg,color:c,padding:"2px 8px",borderRadius:4,fontSize:10,fontWeight:600}}>{children}</span>;}
+function Tog({options,value,onChange}){return(<div style={{display:"flex",background:T.borderLight,borderRadius:8,padding:2,marginBottom:10,border:`1px solid ${T.border}`}}>{options.map(o=><button key={o.value} onClick={()=>onChange(o.value)} style={{flex:1,padding:"7px 4px",border:"none",borderRadius:6,fontSize:12,fontWeight:600,background:value===o.value?T.card:"transparent",color:value===o.value?T.text:T.textLight,boxShadow:value===o.value?"0 1px 3px rgba(0,0,0,0.08)":"none",cursor:"pointer",transition:"all 0.15s"}}>{o.label}</button>)}</div>);}
+function SubT({value}){return<div style={{background:T.borderLight,borderRadius:8,padding:"6px 10px",textAlign:"center",fontWeight:700,fontSize:13}}>Subtotal {fo(value)}</div>;}
+
+// ── PERSISTENCE ──
+const STORAGE_KEY = "viabilidade_data_v1";
+function loadData(){try{const s=localStorage.getItem(STORAGE_KEY);if(s)return JSON.parse(s);}catch(e){}return null;}
+function saveData(d){try{localStorage.setItem(STORAGE_KEY,JSON.stringify(d));}catch(e){}}
+
+function App(){
+const defaultData={nome:"",endereco:"",tipo:"",area:0,compra:0,mercado:0,linkLeilao:"",pctLeiloeiro:0.05,taxaEdital:0,assessoria:0,modalidade:1,entrada:0,taxaAnual:0,prazoFinanc:360,sistema:1,prazoVenda:0,margemMeses:3,itbi:0,registro:0,escritura:0,debitoCond:0,debitoIPTU:0,outrosDebitos:0,reforma:0,pintura:0,documentacao:0,desocupacao:0,outrosRegular:0,seguro:0,taxasBanc:0,avaliacao:0,condominioMes:0,iptuMes:0,energiaMes:0,manutencaoMes:0,valorVenda:0,pctComissao:0.06,pctImposto:0.15,modoRateio:1,cotistas:[],cenarios:[{nome:"Otimista",ajustePreco:0.10,ajustePrazo:-2},{nome:"Base",ajustePreco:0,ajustePrazo:0},{nome:"Conservador",ajustePreco:-0.10,ajustePrazo:3}],limites:{roiMin:0.15,lucroMin:30000,descontoMin:0.20,prazoMax:12},aportes:{}};
+const demoData={nome:"Apto 402 - Ed. Monte Alegre",endereco:"Rua dos Inconfidentes, 1200 - Savassi, BH/MG",tipo:"Apartamento",area:72,compra:280000,mercado:430000,linkLeilao:"https://www.leiloeiro.com.br/lote-exemplo-402",pctLeiloeiro:0.05,taxaEdital:1500,assessoria:4000,modalidade:1,entrada:0,taxaAnual:0,prazoFinanc:360,sistema:1,prazoVenda:10,margemMeses:3,itbi:5600,registro:2200,escritura:2800,debitoCond:8400,debitoIPTU:3200,outrosDebitos:0,reforma:22000,pintura:6000,documentacao:1500,desocupacao:5000,outrosRegular:0,seguro:0,taxasBanc:0,avaliacao:0,condominioMes:950,iptuMes:280,energiaMes:120,manutencaoMes:150,valorVenda:410000,pctComissao:0.06,pctImposto:0.15,modoRateio:1,cotistas:[{nome:"Kaique Agostinho",aporte:150000,capacidade:3000},{nome:"Rafael Mendes",aporte:100000,capacidade:2000},{nome:"Juliana Ferreira",aporte:80000,capacidade:1500},{nome:"Bruno Almeida",aporte:50000,capacidade:1000}],cenarios:[{nome:"Otimista",ajustePreco:0.10,ajustePrazo:-3},{nome:"Base",ajustePreco:0,ajustePrazo:0},{nome:"Conservador",ajustePreco:-0.12,ajustePrazo:4}],limites:{roiMin:0.15,lucroMin:25000,descontoMin:0.25,prazoMax:14},aportes:{}};
+const SIMS_KEY="viabilidade_sims_v1";
+const loadSims=()=>{try{const s=localStorage.getItem(SIMS_KEY);return s?JSON.parse(s):[];}catch(e){return[];}};
+const saveSims=s=>{try{localStorage.setItem(SIMS_KEY,JSON.stringify(s));}catch(e){}};
+const[showSims,setShowSims]=useState(false);
+const[tab,setTab]=useState(0);const[col,setCol]=useState({});const tog=k=>setCol(p=>({...p,[k]:!p[k]}));
+const[d,setD]=useState(()=>loadData()||demoData);
+useEffect(()=>{saveData(d);},[d]);
+const u=k=>v=>setD(p=>({...p,[k]:v}));
+const uC=(i,k)=>v=>setD(p=>{const c=[...p.cotistas];c[i]={...c[i],[k]:v};return{...p,cotistas:c};});
+const addC=()=>setD(p=>({...p,cotistas:[...p.cotistas,{nome:"",aporte:0,capacidade:0}]}));
+const delC=i=>setD(p=>({...p,cotistas:p.cotistas.filter((_,j)=>j!==i)}));
+const uCen=(i,k)=>v=>setD(p=>{const c=[...p.cenarios];c[i]={...c[i],[k]:v};return{...p,cenarios:c};});
+const uLim=k=>v=>setD(p=>({...p,limites:{...p.limites,[k]:v}}));
+const r=useMemo(()=>compute(d),[d]);
+const lC=r.lucro>=0?T.pos:T.neg;
+const[copied,setCopied]=useState(null);
+const copyText=(text,id)=>{navigator.clipboard.writeText(text).then(()=>{setCopied(id);setTimeout(()=>setCopied(null),2000);});};
+
+const copyResumo=()=>{const nome=d.nome||"Imóvel";const captado=r.cotistasAtivos.reduce((s,c)=>s+c.aporte,0);const pctCap=r.capitalNecessario>0?captado/r.capitalNecessario:0;const cenCons=r.cenarios.find(c=>c.nome==="Conservador");const bm=r.sensibilidade.findIndex(s=>s.lucro<=0)+1;
+const lines=[`*ANÁLISE DE VIABILIDADE*`,`${nome}${d.endereco?` — ${d.endereco}`:""}`,`${d.tipo?d.tipo+", ":""}${d.area?d.area+"m²":""}`,``,`*Operação*`,`Arrematação: ${fo(d.compra)}`,`Mercado: ${fo(d.mercado)} (desconto ${fp(r.desconto)})`,`Modalidade: ${d.modalidade===1?"À vista":"Financiamento"}`,`Venda projetada: ${fo(d.valorVenda)}`,`Prazo estimado: ${d.prazoVenda} meses`,``,`*Resultado*`,`Capital necessário: ${fo(r.capitalNecessario)}`,`Lucro líquido: ${fo(r.lucro)}`,`ROI: ${fp(r.roi)} | Rent. mensal: ${fp2(r.rentMensal)}`,`Break-even: ${fo(r.breakEven)} (margem ${fp(r.margemSeguranca)})`,`Lucro zera no mês: ${bm>0?bm:"24+"}`,``,`*Cenário conservador* (${cenCons?((cenCons.ajustePreco*100).toFixed(0)):""}%, ${cenCons?(cenCons.ajustePrazo>0?"+":""):""}${cenCons?cenCons.ajustePrazo:""}m)`,`Lucro: ${cenCons?fo(cenCons.lucro):"—"} | ${cenCons&&cenCons.lucro>0?"Viável":"Prejuízo"}`,``,`*Captação*`,`${r.cotistasAtivos.length} cotistas | ${fp(pctCap)} captado`,pctCap<1?`Falta: ${fo(r.capitalNecessario-captado)}`:`Captação completa`];
+if(r.cotistasAtivos.length>0){lines.push(``);lines.push(`*Cotas*`);r.cotistasAtivos.forEach(c=>{lines.push(`• ${c.nome}: ${fo(c.aporte)} (${fp(c.pctI)}) → lucro ${fo(c.lucroProp)}`);});}
+if(d.linkLeilao){lines.push(``);lines.push(`Link: ${d.linkLeilao}`);}
+copyText(lines.join("\n"),"resumo");};
+
+const copyCotista=(c,i)=>{const nome=d.nome||"Imóvel";const lines=[`*SUA COTA — ${nome}*`,``,`Cotista: *${c.nome}*`,`Participação: ${fp(c.pctI)}`,``,`*Aportes*`,`Aporte inicial: ${fo(c.aporte)}`,`Aporte mensal: ${fo(c.mensalCalc)}`,`Total investido: ${fo(c.totalAportado)}`,`Reserva recomendada: ${fo(c.reserva)}`,``,`*Resultado projetado*`,`Lucro da cota: ${fo(c.lucroProp)}`,`Recebe na venda: ${fo(c.recebe)}`,`ROI individual: ${fp(c.roiInd)}`,``,`Operação: ${fo(d.compra)} → ${fo(d.valorVenda)}`,`Prazo estimado: ${d.prazoVenda} meses`,d.linkLeilao?`Link: ${d.linkLeilao}`:``].filter(Boolean);copyText(lines.join("\n"),`cot-${i}`);};
+
+const salvarSimulacao=()=>{const sims=loadSims();const nome=d.nome||`Simulação ${sims.length+1}`;const sim={id:Date.now(),nome,data:JSON.parse(JSON.stringify(d)),lucro:r.lucro,roi:r.roi,createdAt:new Date().toLocaleDateString("pt-BR")};sims.push(sim);saveSims(sims);setCopied("saved");setTimeout(()=>setCopied(null),2000);};
+const carregarSimulacao=sim=>{setD(sim.data);saveData(sim.data);setShowSims(false);};
+const excluirSimulacao=id=>{const sims=loadSims().filter(s=>s.id!==id);saveSims(sims);setShowSims(s=>s);};
+const novaSimulacao=()=>{setD({...defaultData});saveData({...defaultData});setShowSims(false);};
+
+const tabs=[{Ic:Icons.home,label:"Imóvel"},{Ic:Icons.dollar,label:"Custos"},{Ic:Icons.users,label:"Cotas"},{Ic:Icons.chart,label:"Análise"},{Ic:Icons.clipboard,label:"Aportes"},{Ic:Icons.shield,label:"Risco"}];
+
+return(<div style={{background:T.bg,minHeight:"100vh",maxWidth:480,margin:"0 auto",color:T.text,paddingBottom:"calc(60px + var(--safe-b))"}}>
+
+{/* Header */}
+<div style={{background:`linear-gradient(175deg,#1C1917 0%,#292524 60%,#1C1917 100%)`,padding:"20px 20px 22px",paddingTop:"calc(20px + env(safe-area-inset-top,0px))",position:"relative",overflow:"hidden"}}>
+<div style={{position:"absolute",top:-40,right:-40,width:160,height:160,borderRadius:"50%",border:"1px solid rgba(255,255,255,0.04)"}}/>
+<div style={{display:"flex",alignItems:"center",justifyContent:"space-between",marginBottom:20}}>
+<div><div style={{fontSize:10,color:"rgba(255,255,255,0.35)",fontWeight:600,letterSpacing:2.5,textTransform:"uppercase"}}>Viabilidade</div>
+<div style={{fontSize:21,color:T.headerText,fontWeight:600,marginTop:1,letterSpacing:-0.3}}>Investimento por Cotas</div></div>
+<div style={{background:r.lucro>=0?"rgba(22,101,52,0.15)":"rgba(153,27,27,0.15)",border:`1px solid ${r.lucro>=0?"rgba(22,101,52,0.3)":"rgba(153,27,27,0.3)"}`,borderRadius:6,padding:"4px 10px",display:"flex",alignItems:"center",gap:4}}>
+{r.lucro>=0?<Icons.trendUp size={13} color="#4ade80" sw={2}/>:<Icons.trendDown size={13} color="#f87171" sw={2}/>}
+<span style={{fontSize:10,fontWeight:600,color:r.lucro>=0?"#4ade80":"#f87171"}}>{r.lucro>=0?"Viável":"Prejuízo"}</span></div></div>
+<div style={{marginBottom:18}}><div style={{fontSize:10,color:"rgba(255,255,255,0.3)",fontWeight:500,letterSpacing:0.5,marginBottom:4}}>Lucro líquido da operação</div>
+<div style={{fontSize:36,fontWeight:800,color:r.lucro>=0?"#4ade80":"#f87171",letterSpacing:-1.5,lineHeight:1}}>{fo(r.lucro)}</div></div>
+<div style={{height:1,background:"rgba(255,255,255,0.08)",marginBottom:14}}/>
+<div style={{display:"grid",gridTemplateColumns:"1fr 1fr 1fr 1fr",gap:0}}>
+{[{l:"ROI",v:fp(r.roi)},{l:"Rent./mês",v:fp2(r.rentMensal)},{l:"Capital",v:fo(r.capitalNecessario)},{l:"Prazo",v:`${d.prazoVenda}m`}].map((m,i)=><div key={i} style={{textAlign:"center",borderRight:i<3?"1px solid rgba(255,255,255,0.06)":"none",padding:"0 4px"}}><div style={{fontSize:9,color:"rgba(255,255,255,0.3)",fontWeight:500}}>{m.l}</div><div style={{fontSize:14,fontWeight:700,color:"rgba(255,255,255,0.85)",marginTop:3}}>{m.v}</div></div>)}</div>
+<button onClick={copyResumo} style={{marginTop:14,width:"100%",padding:"9px 0",background:copied==="resumo"?"rgba(74,222,128,0.15)":"rgba(255,255,255,0.08)",border:`1px solid ${copied==="resumo"?"rgba(74,222,128,0.3)":"rgba(255,255,255,0.1)"}`,borderRadius:8,color:copied==="resumo"?"#4ade80":"rgba(255,255,255,0.7)",fontSize:12,fontWeight:600,cursor:"pointer",display:"flex",alignItems:"center",justifyContent:"center",gap:6,transition:"all 0.2s"}}>
+{copied==="resumo"?<><Icons.check size={14} sw={2} color="#4ade80"/> Copiado</>:<><Icons.copy size={14} sw={2} color="rgba(255,255,255,0.7)"/> Copiar resumo da operação</>}</button>
+</div>
+
+<div style={{padding:"16px 12px 0"}}>
+
+{/* TAB 0: IMÓVEL */}
+{tab===0&&<>
+<Sec title="Identificação" Icon={Icons.building} collapsed={col.id} onToggle={()=>tog("id")}><Field label="Nome / referência" value={d.nome} onChange={u("nome")} type="text" hint="Ex: Apto 301 - Leilão Caixa"/><Field label="Endereço" value={d.endereco} onChange={u("endereco")} type="text"/><Field label="Tipo" value={d.tipo} onChange={u("tipo")} type="text" hint="Apartamento, Casa, Terreno, Sala"/><Field label="Área" value={d.area} onChange={u("area")} suffix="m²"/><Field label="Link do leilão" value={d.linkLeilao||""} onChange={u("linkLeilao")} type="text" hint="URL da página do leilão"/>{d.linkLeilao&&<a href={d.linkLeilao} target="_blank" rel="noopener noreferrer" style={{display:"flex",alignItems:"center",justifyContent:"center",gap:6,padding:"8px 0",background:T.borderLight,borderRadius:8,color:T.textMid,fontSize:12,fontWeight:600,textDecoration:"none",marginTop:4}}>Abrir link do leilão</a>}</Sec>
+
+{/* Simulações salvas */}
+<div style={{display:"flex",gap:6,marginBottom:10}}>
+<button onClick={salvarSimulacao} style={{flex:1,padding:"9px 0",background:copied==="saved"?T.posBg:T.card,border:`1px solid ${copied==="saved"?T.posLight:T.border}`,borderRadius:8,color:copied==="saved"?T.pos:T.textMid,fontSize:12,fontWeight:600,cursor:"pointer",display:"flex",alignItems:"center",justifyContent:"center",gap:5,transition:"all 0.2s"}}>
+{copied==="saved"?"Salvo":"Salvar simulação"}</button>
+<button onClick={()=>setShowSims(!showSims)} style={{flex:1,padding:"9px 0",background:T.card,border:`1px solid ${T.border}`,borderRadius:8,color:T.textMid,fontSize:12,fontWeight:600,cursor:"pointer"}}>
+{showSims?"Fechar":"Simulações salvas"}</button>
+<button onClick={novaSimulacao} style={{padding:"9px 12px",background:T.card,border:`1px solid ${T.border}`,borderRadius:8,color:T.textLight,fontSize:12,fontWeight:600,cursor:"pointer"}}>Nova</button>
+</div>
+
+{showSims&&<div style={{background:T.card,borderRadius:12,padding:14,marginBottom:10,border:`1px solid ${T.border}`}}>
+<div style={{fontSize:12,fontWeight:600,color:T.text,marginBottom:8}}>Simulações salvas</div>
+{loadSims().length===0&&<div style={{fontSize:11,color:T.textFaint,textAlign:"center",padding:12}}>Nenhuma simulação salva</div>}
+{loadSims().map(sim=><div key={sim.id} style={{display:"flex",alignItems:"center",justifyContent:"space-between",padding:"8px 0",borderBottom:`1px solid ${T.borderLight}`}}>
+<div onClick={()=>carregarSimulacao(sim)} style={{flex:1,cursor:"pointer"}}>
+<div style={{fontSize:12,fontWeight:600,color:T.text}}>{sim.nome}</div>
+<div style={{fontSize:10,color:T.textLight}}>{sim.createdAt} — Lucro: {fo(sim.lucro)} | ROI: {fp(sim.roi)}</div>
+</div>
+<button onClick={()=>excluirSimulacao(sim.id)} style={{background:"none",border:"none",cursor:"pointer",padding:4}}><Icons.x size={14} color={T.textFaint}/></button>
+</div>)}
+</div>}
+<Sec title="Valores" Icon={Icons.dollar} collapsed={col.vl} onToggle={()=>tog("vl")}><Field label="Valor de arrematação" value={d.compra} onChange={u("compra")} prefix="R$"/><Field label="Valor de mercado estimado" value={d.mercado} onChange={u("mercado")} prefix="R$"/><div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:6,background:T.borderLight,borderRadius:8,padding:8,marginTop:4}}><St label="Desconto" value={fp(r.desconto)}/><St label="R$/m²" value={fo(r.valorM2)}/></div></Sec>
+<Sec title="Custos de Arrematação" Icon={Icons.gavel} collapsed={col.ar} onToggle={()=>tog("ar")}><Field label="Comissão do leiloeiro" value={d.pctLeiloeiro*100} onChange={v=>u("pctLeiloeiro")(v/100)} suffix="%" hint={`= ${fo(r.comissaoLeilao)}`}/><Field label="Taxa de edital / caução" value={d.taxaEdital} onChange={u("taxaEdital")} prefix="R$"/><Field label="Assessoria jurídica" value={d.assessoria} onChange={u("assessoria")} prefix="R$"/><SubT value={r.subtotalArrem}/></Sec>
+<Sec title="Forma de Pagamento" Icon={Icons.landmark} collapsed={col.pg} onToggle={()=>tog("pg")}><Tog options={[{value:1,label:"À Vista"},{value:2,label:"Financiamento"}]} value={d.modalidade} onChange={u("modalidade")}/>{d.modalidade===2&&<><Field label="Entrada" value={d.entrada} onChange={u("entrada")} prefix="R$" hint={`Financiado: ${fo(r.financiado)}`}/><Field label="Taxa de juros anual" value={(d.taxaAnual*100).toFixed(2)} onChange={v=>u("taxaAnual")(v/100)} suffix="% a.a." hint={`Mensal: ${fp2(r.taxaMensal)}`}/><Field label="Prazo do financiamento" value={d.prazoFinanc} onChange={u("prazoFinanc")} suffix="meses"/><Tog options={[{value:1,label:"SAC"},{value:2,label:"Price"}]} value={d.sistema} onChange={u("sistema")}/>{r.parcela1>0&&<div style={{background:T.borderLight,borderRadius:8,padding:"6px 10px",textAlign:"center",fontWeight:600,fontSize:13}}>Parcela mês 1: {fo(r.parcela1)}</div>}</>}</Sec>
+<Sec title="Prazo e Venda" Icon={Icons.calendar} collapsed={col.pv} onToggle={()=>tog("pv")}><Field label="Prazo estimado de revenda" value={d.prazoVenda} onChange={u("prazoVenda")} suffix="meses"/><Field label="Margem de segurança" value={d.margemMeses} onChange={u("margemMeses")} suffix="meses extras"/><div style={{height:1,background:T.border,margin:"6px 0 10px"}}/><Field label="Valor de venda projetado" value={d.valorVenda} onChange={u("valorVenda")} prefix="R$"/><Field label="Comissão imobiliária" value={(d.pctComissao*100).toFixed(0)} onChange={v=>u("pctComissao")(v/100)} suffix="%"/><Field label="Imposto ganho de capital" value={(d.pctImposto*100).toFixed(0)} onChange={v=>u("pctImposto")(v/100)} suffix="%"/></Sec>
+</>}
+
+{/* TAB 1: CUSTOS */}
+{tab===1&&<>
+<Sec title="Aquisição" Icon={Icons.building} collapsed={col.cq} onToggle={()=>tog("cq")}>{[["ITBI","itbi"],["Registro","registro"],["Escritura","escritura"],["Débitos condomínio","debitoCond"],["Débitos IPTU","debitoIPTU"],["Outros débitos","outrosDebitos"]].map(([l,k])=><Field key={k} label={l} value={d[k]} onChange={u(k)} prefix="R$"/>)}<SubT value={r.custoAquisicao}/></Sec>
+<Sec title="Regularização e Melhoria" Icon={Icons.wrench} collapsed={col.cr} onToggle={()=>tog("cr")}>{[["Reforma","reforma"],["Pintura","pintura"],["Documentação","documentacao"],["Desocupação","desocupacao"],["Outros","outrosRegular"]].map(([l,k])=><Field key={k} label={l} value={d[k]} onChange={u(k)} prefix="R$"/>)}<SubT value={r.custoRegular}/></Sec>
+{d.modalidade===2&&<Sec title="Custos Financeiros" Icon={Icons.credit} collapsed={col.cf} onToggle={()=>tog("cf")}>{[["Seguro","seguro"],["Taxas bancárias","taxasBanc"],["Avaliação","avaliacao"]].map(([l,k])=><Field key={k} label={l} value={d[k]} onChange={u(k)} prefix="R$"/>)}<SubT value={r.custoFinanc}/></Sec>}
+<Sec title="Custos Mensais" Icon={Icons.clock} collapsed={col.cm} onToggle={()=>tog("cm")}>{[["Condomínio","condominioMes"],["IPTU","iptuMes"],["Energia/água","energiaMes"],["Manutenção","manutencaoMes"]].map(([l,k])=><Field key={k} label={l} value={d[k]} onChange={u(k)} prefix="R$" suffix="/mês"/>)}<div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:6}}><div style={{background:T.borderLight,borderRadius:8,padding:6,textAlign:"center"}}><div style={{fontSize:9,color:T.textLight}}>Por mês</div><div style={{fontWeight:700,fontSize:13}}>{fo(r.custoMensal)}</div></div><div style={{background:T.borderLight,borderRadius:8,padding:6,textAlign:"center"}}><div style={{fontSize:9,color:T.textLight}}>Total ({d.prazoVenda}m)</div><div style={{fontWeight:700,fontSize:13}}>{fo(r.custoMensalTotal)}</div></div></div></Sec>
+<div style={{background:T.headerBg,borderRadius:12,padding:14,color:T.headerText}}><div style={{fontSize:10,fontWeight:500,opacity:0.5,letterSpacing:1.5,textTransform:"uppercase"}}>Capital Necessário</div><div style={{fontSize:26,fontWeight:700,marginTop:2}}>{fo(r.capitalNecessario)}</div><div style={{fontSize:11,opacity:0.4,marginTop:2}}>Reserva c/ margem: {fo(r.reservaMargem)}</div></div>
+</>}
+
+{/* TAB 2: COTAS */}
+{tab===2&&<>
+<Sec title="Configuração" Icon={Icons.settings} collapsed={col.cfg} onToggle={()=>tog("cfg")}><div style={{fontSize:11,color:T.textLight,marginBottom:6}}>Modo de rateio do lucro</div><Tog options={[{value:1,label:"Pelo aporte inicial"},{value:2,label:"Pelo total aportado"}]} value={d.modoRateio} onChange={u("modoRateio")}/><div style={{fontSize:10,color:T.textFaint,lineHeight:1.4}}>{d.modoRateio===1?"Participação fixa proporcional ao aporte inicial.":"Participação proporcional ao total investido (aporte + mensais)."}</div></Sec>
+<div style={{background:T.card,borderRadius:12,padding:14,marginBottom:10,border:`1px solid ${T.border}`}}><div style={{display:"grid",gridTemplateColumns:"1fr 1fr 1fr",gap:6}}><St label="Necessário" value={fo(r.capitalNecessario)}/><St label="Captado" value={fo(r.cotistasAtivos.reduce((s,c)=>s+c.aporte,0))}/><St label="Cotistas" value={r.cotistasAtivos.length}/></div>
+{(()=>{const cap=r.cotistasAtivos.reduce((s,c)=>s+c.aporte,0);const pc=r.capitalNecessario>0?cap/r.capitalNecessario:0;return(<div style={{marginTop:8}}><div style={{background:T.border,borderRadius:4,height:4,overflow:"hidden"}}><div style={{width:`${Math.min(100,pc*100)}%`,height:"100%",background:pc>=1?T.pos:T.warn,borderRadius:4,transition:"width 0.3s"}}/></div><div style={{fontSize:10,color:pc>=1?T.pos:T.warn,fontWeight:600,marginTop:3,textAlign:"center"}}>{pc>=1?"Captação completa":`Falta ${fo(r.capitalNecessario-cap)}`}</div></div>);})()}</div>
+
+{d.cotistas.map((cR,i)=>{const c=r.cotistas[i]||{};return(<div key={i} style={{background:T.card,borderRadius:10,padding:12,marginBottom:8,border:`1px solid ${T.border}`}}>
+<div style={{display:"flex",alignItems:"center",justifyContent:"space-between",marginBottom:8}}><div style={{display:"flex",alignItems:"center",gap:8}}><div style={{width:28,height:28,borderRadius:"50%",background:T.borderLight,border:`1px solid ${T.border}`,display:"flex",alignItems:"center",justifyContent:"center",fontWeight:700,fontSize:12,color:T.textMid}}>{cR.nome?.charAt(0)?.toUpperCase()||"—"}</div>
+<input value={cR.nome} onChange={e=>uC(i,"nome")(e.target.value)} placeholder="Nome do cotista" style={{border:"none",fontSize:14,fontWeight:600,color:T.text,outline:"none",background:"transparent",width:130,fontFamily:"inherit"}}/></div>
+<div style={{display:"flex",gap:6,alignItems:"center"}}>{c.has&&(c.lucroProp>=0?<Tag positive>Lucro</Tag>:<Tag negative>Prejuízo</Tag>)}<button onClick={()=>delC(i)} style={{background:"none",border:"none",cursor:"pointer",padding:2}}><Icons.x size={14} color={T.textFaint}/></button></div></div>
+<div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:6,marginBottom:6}}><Field label="Aporte inicial" value={cR.aporte} onChange={uC(i,"aporte")} prefix="R$"/><Field label="Capac. mensal" value={cR.capacidade} onChange={uC(i,"capacidade")} prefix="R$"/></div>
+{c.has&&<><div style={{display:"grid",gridTemplateColumns:"repeat(3,1fr)",gap:2,background:T.borderLight,borderRadius:8,padding:4,marginBottom:4}}><St label="Cota" value={fp(c.pctI)}/><St label="Mensal" value={fo(c.mensalCalc)}/><St label="Reserva mín." value={fo(c.reserva)}/></div>
+<div style={{display:"grid",gridTemplateColumns:"repeat(3,1fr)",gap:2,background:T.borderLight,borderRadius:8,padding:4}}><St label="Lucro" value={fo(c.lucroProp)} color={c.lucroProp>=0?T.pos:T.neg}/><St label="Recebe" value={fo(c.recebe)}/><St label="ROI" value={fp(c.roiInd)}/></div>
+{c.alertaCapac==="acima"&&<div style={{marginTop:4,fontSize:10,color:T.neg,fontWeight:600,textAlign:"center",background:T.negBg,borderRadius:6,padding:3,display:"flex",alignItems:"center",justifyContent:"center",gap:4}}><Icons.alert size={12} color={T.neg}/> Mensal excede capacidade</div>}
+<button onClick={()=>copyCotista(c,i)} style={{marginTop:6,width:"100%",padding:"6px 0",background:copied===`cot-${i}`?T.posBg:T.borderLight,border:`1px solid ${copied===`cot-${i}`?T.posLight:T.border}`,borderRadius:6,color:copied===`cot-${i}`?T.pos:T.textMid,fontSize:11,fontWeight:600,cursor:"pointer",display:"flex",alignItems:"center",justifyContent:"center",gap:5,transition:"all 0.2s"}}>
+{copied===`cot-${i}`?<><Icons.check size={12} sw={2} color={T.pos}/> Copiado</>:<><Icons.copy size={12} sw={2} color={T.textMid}/> Copiar detalhes da cota</>}</button>
+</>}</div>);})}
+<button onClick={addC} style={{width:"100%",padding:10,border:`1.5px dashed ${T.border}`,borderRadius:10,background:"transparent",color:T.textLight,fontWeight:600,fontSize:13,cursor:"pointer",display:"flex",alignItems:"center",justifyContent:"center",gap:6}}><Icons.plus size={14} color={T.textLight}/> Adicionar cotista</button>
+{r.sensCotistas.length>0&&<Sec title="Lucro por cotista × prazo" Icon={Icons.timer} collapsed={col.sc} onToggle={()=>tog("sc")}><div style={{overflowX:"auto"}}><table style={{width:"100%",borderCollapse:"collapse",fontSize:11}}><thead><tr>{["Cotista","Previsto","+3m","+6m"].map((h,i)=><th key={i} style={{padding:"5px 4px",textAlign:i===0?"left":"right",fontWeight:600,color:T.textLight,fontSize:10,borderBottom:`1px solid ${T.border}`}}>{h}</th>)}</tr></thead><tbody>{r.sensCotistas.map((s,i)=><tr key={i} style={{borderBottom:`1px solid ${T.borderLight}`}}><td style={{padding:"5px 4px",fontWeight:500,fontSize:11}}>{s.nome}</td><td style={{padding:"5px 4px",textAlign:"right",fontWeight:600,color:s.prev>=0?T.pos:T.neg}}>{fo(s.prev)}</td><td style={{padding:"5px 4px",textAlign:"right",color:s.mais3>=0?T.pos:T.neg}}>{fo(s.mais3)}</td><td style={{padding:"5px 4px",textAlign:"right",color:s.mais6>=0?T.pos:T.neg}}>{fo(s.mais6)}</td></tr>)}</tbody></table></div></Sec>}
+</>}
+
+{/* TAB 3: ANÁLISE */}
+{tab===3&&<>
+<Sec title="Distribuição da Venda" Icon={Icons.arrowDown} collapsed={col.wf} onToggle={()=>tog("wf")}>{[{l:"Comissão corretor",v:r.comissaoVenda},{l:"Quitação banco",v:r.saldoDevedor},{l:"Imposto",v:r.imposto},{l:"Capital do grupo",v:r.capitalNecessario},{l:"Lucro distribuído",v:r.lucro,bold:true}].map((it,i)=>{const w=d.valorVenda>0?Math.abs(it.v)/d.valorVenda*100:0;return(<div key={i} style={{marginBottom:6}}><div style={{display:"flex",justifyContent:"space-between",fontSize:11,marginBottom:2}}><span style={{color:T.textMid,fontWeight:it.bold?700:400}}>{it.l}</span><span style={{fontWeight:600,color:it.bold?lC:T.text}}>{fo(it.v)}</span></div><div style={{background:T.borderLight,borderRadius:3,height:3,overflow:"hidden"}}><div style={{width:`${Math.min(w,100)}%`,height:"100%",background:it.bold?lC:T.textFaint,borderRadius:3}}/></div></div>);})}<div style={{marginTop:6,fontSize:10,color:Math.abs(r.waterfallTotal-d.valorVenda)<1?T.pos:T.neg,textAlign:"center"}}>Conferência: {fo(r.waterfallTotal)} {Math.abs(r.waterfallTotal-d.valorVenda)<1?"= Valor de venda":"≠ Divergência"}</div></Sec>
+<Sec title="Indicadores" Icon={Icons.target} collapsed={col.ind} onToggle={()=>tog("ind")}><div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:6,marginBottom:6}}><div style={{background:T.borderLight,borderRadius:8,padding:8,textAlign:"center"}}><div style={{fontSize:9,color:T.textLight}}>Break-Even</div><div style={{fontSize:15,fontWeight:700}}>{fo(r.breakEven)}</div></div><div style={{background:r.margemSeguranca>=0.05?T.posBg:T.negBg,borderRadius:8,padding:8,textAlign:"center"}}><div style={{fontSize:9,color:T.textLight}}>Margem</div><div style={{fontSize:15,fontWeight:700,color:r.margemSeguranca>=0.05?T.pos:T.neg}}>{fp(r.margemSeguranca)}</div></div></div><div style={{display:"grid",gridTemplateColumns:"1fr 1fr 1fr",gap:6}}><div style={{background:T.borderLight,borderRadius:8,padding:6,textAlign:"center"}}><div style={{fontSize:9,color:T.textLight}}>Lucro bruto</div><div style={{fontSize:13,fontWeight:700}}>{fo(r.lucroBruto)}</div></div><div style={{background:T.borderLight,borderRadius:8,padding:6,textAlign:"center"}}><div style={{fontSize:9,color:T.textLight}}>Líq. recebido</div><div style={{fontSize:13,fontWeight:700}}>{fo(r.liquidoVenda)}</div></div><div style={{background:T.borderLight,borderRadius:8,padding:6,textAlign:"center"}}><div style={{fontSize:9,color:T.textLight}}>Lucro/m²</div><div style={{fontSize:13,fontWeight:700}}>{fo(d.area>0?r.lucro/d.area:0)}</div></div></div></Sec>
+<Sec title="Cenários" Icon={Icons.pie} collapsed={col.cen} onToggle={()=>tog("cen")}>{d.cenarios.map((c,i)=><div key={i} style={{background:T.borderLight,borderRadius:8,padding:10,marginBottom:6}}><div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:6}}><span style={{fontSize:12,fontWeight:600}}>{c.nome}</span>{r.cenarios[i]&&(r.cenarios[i].lucro>0?<Tag positive>Viável</Tag>:<Tag negative>Prejuízo</Tag>)}</div><div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:6,marginBottom:6}}><Field label="Ajuste preço" value={c.ajustePreco*100} onChange={v=>uCen(i,"ajustePreco")(v/100)} suffix="%"/><Field label="Ajuste prazo" value={c.ajustePrazo} onChange={uCen(i,"ajustePrazo")} suffix="meses"/></div>{r.cenarios[i]&&<div style={{display:"grid",gridTemplateColumns:"1fr 1fr 1fr",gap:4}}><St label="Lucro" value={fo(r.cenarios[i].lucro)} color={r.cenarios[i].lucro>=0?T.pos:T.neg}/><St label="ROI" value={fp(r.cenarios[i].roi)}/><St label="R/mês" value={fp2(r.cenarios[i].rent)}/></div>}</div>)}</Sec>
+<Sec title="Fluxo de Caixa" Icon={Icons.sheet} collapsed={col.fc===undefined?true:col.fc} onToggle={()=>tog("fc")}><div style={{overflowX:"auto",margin:"0 -14px",padding:"0 14px"}}><table style={{width:"100%",borderCollapse:"collapse",fontSize:10,whiteSpace:"nowrap"}}><thead><tr>{["Mês","Saldo","Parcela","Juros","Amort.","Custos","Total"].map((h,i)=><th key={i} style={{padding:"4px 3px",textAlign:i===0?"center":"right",fontWeight:600,color:T.textLight,fontSize:9,borderBottom:`1px solid ${T.border}`}}>{h}</th>)}</tr></thead><tbody>{r.fluxo.slice(0,Math.max(d.prazoVenda,12)).map((f,i)=>{const isT=f.mes===d.prazoVenda;return(<tr key={i} style={{background:isT?T.borderLight:"transparent",borderBottom:`1px solid ${T.borderLight}`}}><td style={{padding:"4px 3px",textAlign:"center",fontWeight:isT?700:400}}>{f.mes}</td><td style={{padding:"4px 3px",textAlign:"right"}}>{fo(f.saldoDevedor)}</td><td style={{padding:"4px 3px",textAlign:"right"}}>{fo(f.parcela)}</td><td style={{padding:"4px 3px",textAlign:"right"}}>{fo(f.juros)}</td><td style={{padding:"4px 3px",textAlign:"right"}}>{fo(f.amortizacao)}</td><td style={{padding:"4px 3px",textAlign:"right"}}>{fo(f.custosFixos)}</td><td style={{padding:"4px 3px",textAlign:"right",fontWeight:600}}>{fo(f.desembolso)}</td></tr>);})}</tbody></table></div></Sec>
+<Sec title="Sensibilidade Temporal" Icon={Icons.timer} collapsed={col.sns} onToggle={()=>tog("sns")}><div style={{overflowX:"auto",margin:"0 -14px",padding:"0 14px"}}><table style={{width:"100%",borderCollapse:"collapse",fontSize:11}}><thead><tr>{["Mês","Lucro","ROI","R/m",""].map((h,i)=><th key={i} style={{padding:"5px 4px",textAlign:i===1?"right":"center",fontWeight:600,color:T.textLight,fontSize:10,borderBottom:`1px solid ${T.border}`}}>{h}</th>)}</tr></thead><tbody>{r.sensibilidade.map((s,i)=>{const isT=s.mes===d.prazoVenda;return(<tr key={i} style={{background:isT?T.borderLight:"transparent",borderBottom:`1px solid ${T.borderLight}`}}><td style={{padding:"5px 4px",textAlign:"center",fontWeight:isT?700:400}}>{s.mes}{isT?" ◂":""}</td><td style={{padding:"5px 4px",textAlign:"right",fontWeight:600,color:s.lucro>=0?T.pos:T.neg}}>{fo(s.lucro)}</td><td style={{padding:"5px 4px",textAlign:"center",fontSize:10}}>{fp(s.roi)}</td><td style={{padding:"5px 4px",textAlign:"center",fontSize:10}}>{fp2(s.rent)}</td><td style={{padding:"5px 2px",textAlign:"center"}}>{s.rent>=0.02?<Tag positive>Ótimo</Tag>:s.rent>=0.01?<Tag warn>Bom</Tag>:s.lucro>0?<Tag>Marginal</Tag>:<Tag negative>Prejuízo</Tag>}</td></tr>);})}</tbody></table></div>
+{(()=>{const bm=r.sensibilidade.findIndex(s=>s.lucro<=0)+1;const perda=r.sensibilidade.length>1?(r.sensibilidade[0].lucro-r.sensibilidade[23].lucro)/23:0;return(<div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:6,marginTop:8}}><div style={{background:T.negBg,borderRadius:8,padding:6,textAlign:"center"}}><div style={{fontSize:9,color:T.neg}}>Lucro zera no mês</div><div style={{fontSize:16,fontWeight:700,color:T.neg}}>{bm>0?bm:"24+"}</div></div><div style={{background:T.warnBg,borderRadius:8,padding:6,textAlign:"center"}}><div style={{fontSize:9,color:T.warn}}>Perda média/mês</div><div style={{fontSize:16,fontWeight:700,color:T.warn}}>{fo(perda)}</div></div></div>);})()}</Sec>
+</>}
+
+{/* TAB 4: APORTES */}
+{tab===4&&<>{r.cotistasAtivos.length===0&&<div style={{textAlign:"center",padding:40,color:T.textFaint}}>Nenhum cotista cadastrado</div>}
+{r.cotistasAtivos.map((c,ci)=>{const totalPago=(c.aporte||0)+Array.from({length:12},(_,m)=>d.aportes[`${ci}-${m+1}`]||0).reduce((a,b)=>a+b,0);const totalDevido=c.totalAportado;const pctPago=totalDevido>0?totalPago/totalDevido:0;const status=pctPago>=1?"dia":pctPago>=0.9?"parcial":"inadimplente";
+return(<Sec key={ci} title={c.nome||`Cotista ${ci+1}`} Icon={Icons.clipboard} collapsed={col[`ap${ci}`]} onToggle={()=>tog(`ap${ci}`)}><div style={{display:"grid",gridTemplateColumns:"1fr 1fr 1fr",gap:6,marginBottom:8}}><div style={{background:T.borderLight,borderRadius:8,padding:6,textAlign:"center"}}><div style={{fontSize:9,color:T.textLight}}>Total pago</div><div style={{fontSize:13,fontWeight:700}}>{fo(totalPago)}</div></div><div style={{background:T.borderLight,borderRadius:8,padding:6,textAlign:"center"}}><div style={{fontSize:9,color:T.textLight}}>Total devido</div><div style={{fontSize:13,fontWeight:700}}>{fo(totalDevido)}</div></div><div style={{background:status==="dia"?T.posBg:status==="parcial"?T.warnBg:T.negBg,borderRadius:8,padding:6,textAlign:"center"}}><div style={{fontSize:9,color:T.textLight}}>Status</div><div style={{fontSize:11,fontWeight:700,color:status==="dia"?T.pos:status==="parcial"?T.warn:T.neg}}>{status==="dia"?"Em dia":status==="parcial"?"Parcial":"Inadimpl."}</div></div></div>
+<div style={{display:"grid",gridTemplateColumns:"repeat(4,1fr)",gap:4}}>{Array.from({length:12},(_,m)=>m+1).map(m=><Field key={m} label={`Mês ${m}`} value={d.aportes[`${ci}-${m}`]||0} onChange={v=>setD(p=>({...p,aportes:{...p.aportes,[`${ci}-${m}`]:v}}))} prefix="R$"/>)}</div></Sec>);})}</>}
+
+{/* TAB 5: RISCO */}
+{tab===5&&<>
+<Sec title="Limites do Grupo" Icon={Icons.shield} collapsed={col.lim} onToggle={()=>tog("lim")}><Field label="ROI mínimo" value={d.limites.roiMin*100} onChange={v=>uLim("roiMin")(v/100)} suffix="%"/><Field label="Lucro mínimo" value={d.limites.lucroMin} onChange={uLim("lucroMin")} prefix="R$"/><Field label="Desconto mínimo sobre mercado" value={d.limites.descontoMin*100} onChange={v=>uLim("descontoMin")(v/100)} suffix="%"/><Field label="Prazo máximo de venda" value={d.limites.prazoMax} onChange={uLim("prazoMax")} suffix="meses"/></Sec>
+<Sec title="Diagnóstico" Icon={Icons.target} collapsed={col.diag} onToggle={()=>tog("diag")}>{[
+{l:"ROI mínimo",limite:fp(d.limites.roiMin),real:fp(r.roi),ok:r.roi>=d.limites.roiMin},
+{l:"Lucro mínimo",limite:fo(d.limites.lucroMin),real:fo(r.lucro),ok:r.lucro>=d.limites.lucroMin},
+{l:"Desconto sobre mercado",limite:fp(d.limites.descontoMin),real:fp(r.desconto),ok:r.desconto>=d.limites.descontoMin},
+{l:"Prazo de venda",limite:`${d.limites.prazoMax}m`,real:`${d.prazoVenda}m`,ok:d.prazoVenda<=d.limites.prazoMax},
+{l:"Captação completa",limite:"100%",real:fp(r.capitalNecessario>0?r.cotistasAtivos.reduce((s,c)=>s+c.aporte,0)/r.capitalNecessario:0),ok:r.cotistasAtivos.reduce((s,c)=>s+c.aporte,0)>=r.capitalNecessario},
+{l:"Cotistas acima da capacidade",limite:"0",real:String(r.cotistas.filter(c=>c.alertaCapac==="acima").length),ok:r.cotistas.filter(c=>c.alertaCapac==="acima").length===0},
+].map((item,i)=><div key={i} style={{display:"flex",alignItems:"center",justifyContent:"space-between",padding:"8px 0",borderBottom:i<5?`1px solid ${T.borderLight}`:"none"}}><div style={{flex:1}}><div style={{fontSize:11,fontWeight:500}}>{item.l}</div><div style={{fontSize:10,color:T.textLight}}>Limite: {item.limite}</div></div><div style={{textAlign:"right",marginRight:10}}><div style={{fontSize:13,fontWeight:700,color:item.ok?T.pos:T.neg}}>{item.real}</div></div>{item.ok?<Icons.check size={16} color={T.pos} sw={2}/>:<Icons.xCircle size={16} color={T.neg} sw={2}/>}</div>)}</Sec>
+{(()=>{const checks=[r.roi>=d.limites.roiMin,r.lucro>=d.limites.lucroMin,r.desconto>=d.limites.descontoMin,d.prazoVenda<=d.limites.prazoMax,r.cotistasAtivos.reduce((s,c)=>s+c.aporte,0)>=r.capitalNecessario,r.cotistas.filter(c=>c.alertaCapac==="acima").length===0];const fora=checks.filter(c=>!c).length;return(<div style={{background:fora===0?T.posBg:T.negBg,borderRadius:12,padding:16,textAlign:"center",border:`1px solid ${fora===0?T.posLight:T.negLight}`}}><div style={{fontSize:11,color:T.textMid,marginBottom:4}}>Veredicto</div><div style={{fontSize:18,fontWeight:700,color:fora===0?T.pos:T.neg}}>{fora===0?"Operação recomendada":`${fora} indicador${fora>1?"es":""} fora do limite`}</div>{fora>0&&<div style={{fontSize:11,color:T.textLight,marginTop:4}}>Revise os itens em vermelho</div>}</div>);})()}
+</>}
+
+</div>
+
+{/* Tab Bar */}
+<div style={{position:"fixed",bottom:0,left:0,right:0,background:T.card,borderTop:`1px solid ${T.border}`,display:"flex",justifyContent:"center",maxWidth:480,margin:"0 auto",zIndex:100,paddingBottom:"var(--safe-b)"}}>
+{tabs.map((t,i)=>{const active=tab===i;return(<button key={i} onClick={()=>setTab(i)} style={{flex:1,padding:"8px 0 6px",border:"none",background:"transparent",cursor:"pointer",display:"flex",flexDirection:"column",alignItems:"center",gap:2}}>
+<t.Ic size={18} color={active?T.text:T.textFaint} sw={active?2.2:1.5}/>
+<span style={{fontSize:8,fontWeight:active?700:500,color:active?T.text:T.textFaint}}>{t.label}</span>
+{active&&<div style={{width:16,height:2,background:T.text,borderRadius:1}}/>}</button>);})}
+</div>
+
+</div>);}
+
+ReactDOM.render(<App/>,document.getElementById("root"));
+</script>
+</body>
+</html>
